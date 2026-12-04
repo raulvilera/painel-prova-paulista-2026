@@ -30,6 +30,10 @@ module.exports = async function atividadeQuimica(req, res) {
     const nomes = (linhas || [])
       .filter(a => a && a.nome)
       .map(a => Object.assign({ numero: a.chamada != null ? a.chamada : null, nome: String(a.nome).trim() }, TURMAS_EMAIL.includes(TURMA) ? { email: a.email_institucional || '' } : {}));
+    if (TURMA === '9º Ano A') {   // alunos acrescentados à mão que ainda não estão na tabela alunos
+      const sa = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+      require('./_roster.js').extras(TURMA).forEach(n => { if (!nomes.some(a => sa(a.nome) === sa(n))) nomes.push({ numero: null, nome: n }); });
+    }
     if (!nomes.length) return erro(404, 'Nenhum aluno encontrado para a turma ' + TURMA + '.');
     return ok({ nomes });
   } catch (e) {

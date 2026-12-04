@@ -600,7 +600,7 @@ table.rel th,table.rel td{border-bottom:1px solid var(--line);padding:6px 8px;te
         let j = await fetch('/api/jogo?nomes=' + encodeURIComponent(id), { signal: ac.signal }).then(x => { if (!x.ok) throw new Error('proxy'); return x.json(); }).catch(() => direto('alunos')).finally(() => clearTimeout(tm));
         if (!j.ok && /desconhecid/i.test(j.erro || '')) j = await direto('turma');
         if (!j.ok) throw Object.assign(new Error(j.erro || 'erro'), { srv: true });
-        const n = (j.alunos || []).map(a => a.nome).filter(Boolean); ({ '6º Ano A': ['NAOMI PAGES ROJOS'], '9º Ano B': ['DANILO SANTOS CONCEIÇÃO'], '8º Ano A': ['ZLATA EVGENIEVNA SAFOROVA'] }[id] || []).forEach(x => { if (!n.includes(x)) n.push(x); });
+        const n = (j.alunos || []).map(a => a.nome).filter(Boolean); ({ '6º Ano A': ['NAOMI PAGES ROJOS'], '9º Ano A': ['DAVID HENRIQUE SILVA DOS SANTOS', 'ABRAHAM PAGES ROJO', 'BRENO GOUVEA NALIN'], '9º Ano B': ['DANILO SANTOS CONCEIÇÃO'], '8º Ano A': ['ZLATA EVGENIEVNA SAFOROVA'] }[id] || []).forEach(x => { if (!n.includes(x)) n.push(x); });
         n.sort((a, b) => a.localeCompare(b, 'pt')); try { if (n.length) localStorage.setItem('trilha_nomes_' + id, JSON.stringify(n)); } catch (_) {} return n;
       } catch (e) { ult = e; if (e.srv) break; await espera(1500 * (k + 1)); }
     }

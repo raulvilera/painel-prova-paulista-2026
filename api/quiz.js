@@ -16,6 +16,7 @@ const LOGIN_KEY = process.env.PAINEL_SUPABASE_KEY || 'sb_publishable_FbMU5x7WBpx
 const SB = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), KEY = process.env.SUPABASE_SERVICE_KEY || '';
 const PAINEL = require('./_plano-painel.js');
 const ROSTER = require('./_roster.js');
+ROSTER.completaPainel(PAINEL);   // alunos novos (ex.: 9º Ano A) com o plano típico da turma
 const { dadosTurma } = require('./jogo.js');
 const enc = encodeURIComponent;
 const M3D = require('./_missao3d.js');
