@@ -8,6 +8,12 @@
 <link rel="stylesheet" href="../dash.css?v=13">
 <style>
 .tq th{white-space:nowrap}
+/* Cabeçalho congelado: a tabela rola dentro da caixa e as duas linhas do cabeçalho ficam fixas no topo */
+.wrapt.tqw{max-height:calc(100vh - 140px);min-height:240px}
+.tq thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+.tq thead tr.h2 th{top:var(--h1,30px)}
+.tq{border-collapse:separate;border-spacing:0}
+.tq td:nth-child(2){font-weight:600}
 .tq th.gp{text-align:center;border-bottom:2px solid currentColor}
 .tq th.gp.dd{color:#4338ca}.tq th.gp.gf{color:#0e7490}
 .tq td.c,.tq th.c{text-align:center}
@@ -86,7 +92,8 @@ async function carrega() {
     const l = pega(a.class_name, a.student_name), n = nota(a.percentage);
     if (ehGrafos(a)) l.gf = { nota: n, quando: a.created_at };   // vale o envio mais recente (lista em ordem de data)
     else {
-      const d = l.dd || (l.dd = { n: 0, melhor: null, ultima: null, quando: null });
+      const d = l.dd || (l.dd = { n: 0, melhor: null, ultima: null, quando: null, primeira: a.created_at, dias: new Set() });
+      d.dias.add(data(a.created_at));
       d.n++; d.ultima = n; d.quando = a.created_at; if (d.melhor == null || n > d.melhor) d.melhor = n;
     }
   });
@@ -113,28 +120,38 @@ function desenha(aviso) {
     kp('Fizeram os dois', base.filter(l => l.sit === 2).length) +
     kp('Não fizeram nenhum', base.filter(l => l.sit === 0).length) +
     '</div>';
-  h += '<div class="card"><div class="wrapt"><table class="tq"><thead>' +
-    '<tr><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="3" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2" class="c">Média dos dois</th><th rowspan="2">Situação</th></tr>' +
-    '<tr><th class="c">Tentativas</th><th class="c">Melhor nota</th><th class="c">Última nota</th><th class="c">Nota</th></tr></thead><tbody>';
-  if (!L.length) h += '<tr><td colspan="9" class="muted">Nenhum aluno com esses filtros.</td></tr>';
+  h += '<div class="card"><div class="wrapt tqw"><table class="tq"><thead>' +
+    '<tr class="h1"><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="4" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2" class="c">Média dos dois</th><th rowspan="2">Situação</th></tr>' +
+    '<tr class="h2"><th class="c">Data de realização</th><th class="c">Tentativas</th><th class="c">Melhor nota</th><th class="c">Última nota</th><th class="c">Nota</th></tr></thead><tbody>';
+  if (!L.length) h += '<tr><td colspan="10" class="muted">Nenhum aluno com esses filtros.</td></tr>';
   L.forEach((l, i) => {
     const md = l.dd && l.gf ? (l.dd.melhor + l.gf.nota) / 2 : null;
     h += '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(l.nome) + '</td><td>' + esc(nomeTurma(l.turma)) + '</td>' +
+      '<td class="c">' + dataDD(l.dd) + '</td>' +
       '<td class="c">' + (l.dd ? l.dd.n : '0') + '</td>' +
       '<td class="c">' + chip(l.dd && l.dd.melhor) + '</td>' +
-      '<td class="c">' + chip(l.dd && l.dd.ultima) + (l.dd ? '<span class="dt">' + data(l.dd.quando) + '</span>' : '') + '</td>' +
+      '<td class="c">' + chip(l.dd && l.dd.ultima) + '</td>' +
       '<td class="c">' + chip(l.gf && l.gf.nota) + (l.gf ? '<span class="dt">' + data(l.gf.quando) + '</span>' : '') + '</td>' +
       '<td class="c">' + chip(md) + '</td>' +
       '<td><span class="sit s' + l.sit + '">' + sitTxt(l) + '</span></td></tr>';
   });
   h += '</tbody></table></div><p class="muted sm">Desafio Digital: o aluno pode tentar várias vezes; a média usa a melhor nota. Grafos: um envio por aluno; a nota inclui a discursiva com correção provisória (revise no <a href="../tecnologia-8ano/">relatório detalhado</a>).</p></div>';
   $('app').innerHTML = h;
+  const r1 = document.querySelector('.tq tr.h1'); if (r1) document.querySelector('.tq').style.setProperty('--h1', r1.getBoundingClientRect().height + 'px');
 }
+const hora = d => new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/* Data em que fez o Desafio Digital: a do envio; com várias tentativas em dias diferentes, mostra o primeiro e o último dia */
+function dataDD(d) {
+  if (!d) return '<span class="nt z">—</span>';
+  if (d.dias.size <= 1) return '<b>' + data(d.quando) + '</b><span class="dt">' + (d.n > 1 ? d.n + ' tentativas no dia' : 'às ' + hora(d.quando)) + '</span>';
+  return '<b>' + data(d.primeira) + '</b><span class="dt">até ' + data(d.quando) + ' (' + d.dias.size + ' dias)</span>';
+}
+function dataDDtxt(d) { return !d ? '' : d.dias.size <= 1 ? data(d.quando) : data(d.primeira) + ' a ' + data(d.quando); }
 
 function csv() {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const linhas = [['Aluno', 'Turma', 'Desafio Digital - tentativas', 'Desafio Digital - melhor nota', 'Desafio Digital - última nota', 'Desafio Digital - data', 'Grafos - nota', 'Grafos - data', 'Média dos dois', 'Situação']];
-  filtradas().forEach(l => linhas.push([l.nome, nomeTurma(l.turma), l.dd ? l.dd.n : 0, l.dd ? fmt(l.dd.melhor) : '', l.dd ? fmt(l.dd.ultima) : '', l.dd ? data(l.dd.quando) : '',
+  const linhas = [['Aluno', 'Turma', 'Desafio Digital - data de realização', 'Desafio Digital - tentativas', 'Desafio Digital - melhor nota', 'Desafio Digital - última nota', 'Grafos - nota', 'Grafos - data', 'Média dos dois', 'Situação']];
+  filtradas().forEach(l => linhas.push([l.nome, nomeTurma(l.turma), dataDDtxt(l.dd), l.dd ? l.dd.n : 0, l.dd ? fmt(l.dd.melhor) : '', l.dd ? fmt(l.dd.ultima) : '',
     l.gf ? fmt(l.gf.nota) : '', l.gf ? data(l.gf.quando) : '', l.dd && l.gf ? fmt((l.dd.melhor + l.gf.nota) / 2) : '', sitTxt(l)]));
   const blob = new Blob(['﻿' + linhas.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quizzes-tecnologia-8ano.csv'; a.click();
@@ -145,6 +162,7 @@ function csv() {
   $('fTurma').onchange = e => { S.turma = e.target.value; desenha(); };
   $('fSit').onchange = e => { S.sit = e.target.value; desenha(); };
   $('fBusca').oninput = e => { S.busca = e.target.value; desenha(); };
+  window.addEventListener('resize', () => { const r1 = document.querySelector('.tq tr.h1'); if (r1) document.querySelector('.tq').style.setProperty('--h1', r1.getBoundingClientRect().height + 'px'); });
   $('bCsv').onclick = csv;
   $('bAtual').onclick = () => sb && carrega();
   if (!window.supabase) return msg('Não foi possível carregar o login. Atualize a página.');
