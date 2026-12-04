@@ -14,6 +14,32 @@
 .tq thead tr.h2 th{top:var(--h1,30px)}
 .tq{border-collapse:separate;border-spacing:0}
 .tq td:nth-child(2){font-weight:600}
+/* Celular: cada aluno vira um cartão (sem rolagem lateral); a página rola normalmente */
+@media(max-width:700px){
+ .wrapt.tqw{max-height:none;min-height:0;overflow:visible}
+ .tq thead{display:none}
+ .tq,.tq tbody{display:block}
+ .tq tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+ .tq td{display:block;padding:0;border:0!important;background:none;text-align:left!important}
+ .tq td[data-l]::before{content:attr(data-l);display:block;font-size:.66rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:3px}
+ .tq td.tn{display:none}
+ .tq td.tal{grid-column:span 4;font-size:1rem;order:1}
+ .tq td.tsi{grid-column:span 2;order:2;text-align:right!important}
+ .tq td.ttu{grid-column:span 6;order:3;font-size:.85rem;color:var(--muted);margin-top:-6px}
+ .tq td.tdd{grid-column:span 6;order:4;padding-top:8px!important;border-top:1px dashed var(--line)!important}
+ .tq td.tdd b{font-size:.95rem}.tq td.tdd .dt{display:inline;margin-left:6px}
+ .tq td.tte,.tq td.tme,.tq td.tul{grid-column:span 2;order:5}
+ .tq td.tgf{grid-column:span 6;order:6;padding-top:8px!important;border-top:1px dashed var(--line)!important}
+ .tq td.tgf .dt{display:inline;margin-left:6px}
+ .tq td.tsi .sit{display:inline-block;white-space:normal;text-align:center}
+ .tq td.vazio{grid-column:1/-1}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ .kpi{padding:8px 10px}
+ .card{padding:10px}
+ .tq td.tte{font-size:1.05rem;font-weight:700}
+ .filters .field{flex:1 1 140px}.filters select,.filters input{width:100%}
+ .acoes a,.acoes button{flex:1 1 45%;text-align:center}
+}
 .tq th.gp{text-align:center;border-bottom:2px solid currentColor}
 .tq th.gp.dd{color:#4338ca}.tq th.gp.gf{color:#0e7490}
 .tq td.c,.tq th.c{text-align:center}
@@ -123,15 +149,15 @@ function desenha(aviso) {
   h += '<div class="card"><div class="wrapt tqw"><table class="tq"><thead>' +
     '<tr class="h1"><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="4" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2">Situação</th></tr>' +
     '<tr class="h2"><th class="c">Data de realização</th><th class="c">Tentativas</th><th class="c">Melhor nota</th><th class="c">Última nota</th><th class="c">Nota</th></tr></thead><tbody>';
-  if (!L.length) h += '<tr><td colspan="9" class="muted">Nenhum aluno com esses filtros.</td></tr>';
+  if (!L.length) h += '<tr><td colspan="9" class="muted vazio">Nenhum aluno com esses filtros.</td></tr>';
   L.forEach((l, i) => {
-    h += '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(l.nome) + '</td><td>' + esc(nomeTurma(l.turma)) + '</td>' +
-      '<td class="c">' + dataDD(l.dd) + '</td>' +
-      '<td class="c">' + (l.dd ? l.dd.n : '0') + '</td>' +
-      '<td class="c">' + chip(l.dd && l.dd.melhor) + '</td>' +
-      '<td class="c">' + chip(l.dd && l.dd.ultima) + '</td>' +
-      '<td class="c">' + chip(l.gf && l.gf.nota) + (l.gf ? '<span class="dt">' + data(l.gf.quando) + '</span>' : '') + '</td>' +
-      '<td><span class="sit s' + l.sit + '">' + sitTxt(l) + '</span></td></tr>';
+    h += '<tr><td class="num tn">' + (i + 1) + '</td><td class="tal">' + esc(l.nome) + '</td><td class="ttu">' + esc(nomeTurma(l.turma)) + '</td>' +
+      '<td class="c tdd" data-l="🎮 Desafio Digital · data de realização">' + dataDD(l.dd) + '</td>' +
+      '<td class="c tte" data-l="Tentativas">' + (l.dd ? l.dd.n : '0') + '</td>' +
+      '<td class="c tme" data-l="Melhor nota">' + chip(l.dd && l.dd.melhor) + '</td>' +
+      '<td class="c tul" data-l="Última nota">' + chip(l.dd && l.dd.ultima) + '</td>' +
+      '<td class="c tgf" data-l="🧩 Grafos · nota">' + chip(l.gf && l.gf.nota) + (l.gf ? '<span class="dt">' + data(l.gf.quando) + '</span>' : '') + '</td>' +
+      '<td class="tsi"><span class="sit s' + l.sit + '">' + sitTxt(l) + '</span></td></tr>';
   });
   h += '</tbody></table></div><p class="muted sm">Desafio Digital: o aluno pode tentar várias vezes; a tabela mostra a melhor e a última nota. Grafos: um envio por aluno; a nota inclui a discursiva com correção provisória (revise no <a href="../tecnologia-8ano/">relatório detalhado</a>).</p></div>';
   $('app').innerHTML = h;
