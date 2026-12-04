@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Tabela única · Quizzes de Tecnologia · 8º ano</title>
+<link rel="stylesheet" href="../dash.css?v=13">
+<style>
+.tq th{white-space:nowrap}
+.tq th.gp{text-align:center;border-bottom:2px solid currentColor}
+.tq th.gp.dd{color:#4338ca}.tq th.gp.gf{color:#0e7490}
+.tq td.c,.tq th.c{text-align:center}
+.nt{display:inline-block;min-width:38px;padding:2px 7px;border-radius:7px;font-weight:800;text-align:center}
+.nt.a{background:#dcfce7;color:#14532d}.nt.m{background:#fef9c3;color:#713f12}.nt.b{background:#fee2e2;color:#7f1d1d}
+.nt.z{background:transparent;color:#94a3b8;font-weight:600}
+.dt{display:block;font-size:.74rem;color:#64748b}
+.sit{font-size:.78rem;font-weight:700;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.sit.s2{background:#dcfce7;color:#166534}.sit.s1{background:#fef3c7;color:#92400e}.sit.s0{background:#fee2e2;color:#991b1b}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.acoes a,.acoes button{font:inherit;font-size:.85rem;font-weight:700;border-radius:9px;padding:7px 12px;cursor:pointer;text-decoration:none;border:1px solid #cbd5e1;background:#fff;color:#0f172a}
+.acoes .pri{background:#3730a3;color:#fff;border-color:#3730a3}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Quizzes de Tecnologia · 8º ano</h1><div class="muted sm">Tabela única com os dois quizzes: <b>Desafio Digital</b> (quiz completo, 35 questões, app Quiz) e <b>Grafos com simulador</b> (14 questões, 4º bimestre). Notas de 0 a 10.</div></div>
+<nav><a href="/">← Painel</a><a href="../tecnologia-8ano/">Relatório detalhado · Grafos →</a></nav></header>
+<div class="acoes">
+<a class="pri" href="https://quiz-alura-sandy.vercel.app/?modo=aluno" target="_blank" rel="noopener">🎮 Link dos alunos · Desafio Digital</a>
+<a href="/quiz-tecnologia-8ano/" target="_blank" rel="noopener">🧩 Link dos alunos · Grafos</a>
+<button type="button" id="bCsv">⬇️ Baixar tabela (CSV)</button>
+<button type="button" id="bAtual">↻ Atualizar</button>
+</div>
+<div class="filters">
+<div class="field"><label for="fTurma">Turma</label><select id="fTurma"><option value="">Todas</option><option value="8º ANO A TARDE">8º Ano A</option><option value="8º ANO B TARDE">8º Ano B</option></select></div>
+<div class="field"><label for="fSit">Situação</label><select id="fSit"><option value="">Todos</option><option value="2">Fizeram os dois</option><option value="1">Falta um quiz</option><option value="0">Não fizeram nenhum</option></select></div>
+<div class="field"><label for="fBusca">Buscar aluno</label><input id="fBusca" type="search" placeholder="Digite o nome" autocomplete="off"></div>
+</div>
+<main id="app"><div class="card msg">Carregando…</div></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+/* Lê direto do Supabase do login (o mesmo do app Quiz): quiz_attempts só é legível por professor autenticado (RLS).
+   O quiz de Grafos grava em quiz_attempts com a trilha "Grafos (simulador)"; o resto é o Desafio Digital. */
+const SB_URL = 'https://ykrjfjepnqeoqlgupsbe.supabase.co', SB_KEY = 'sb_publishable_FbMU5x7WBpxzHmmVzOfh2g_0M1xxAh5';
+const TURMAS = [['8º ANO A TARDE', '8º Ano A'], ['8º ANO B TARDE', '8º Ano B']];
+const GRAFOS = 'Grafos (simulador)';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+const nomeTurma = v => (TURMAS.find(t => t[0] === v) || [, v])[1];
+const nota = p => Math.round(Math.max(0, Math.min(100, Number(p) || 0))) / 10;
+const fmt = n => n == null ? '' : n.toFixed(1).replace('.', ',');
+const data = d => d ? new Date(d).toLocaleDateString('pt-BR') : '';
+const ehGrafos = a => Array.isArray(a.answers) && a.answers.length > 0 && a.answers.every(x => x && (x.category === GRAFOS || Number(x.question_id) >= 1001));
+let LINHAS = [], sb = null;
+const S = { turma: '', sit: '', busca: '' };
+
+function msg(h) { $('app').innerHTML = '<div class="card msg">' + h + '</div>'; }
+function chip(n) {
+  if (n == null) return '<span class="nt z">—</span>';
+  return '<span class="nt ' + (n >= 7 ? 'a' : n >= 5 ? 'm' : 'b') + '">' + fmt(n) + '</span>';
+}
+function sitTxt(l) { return l.sit === 2 ? 'Fez os dois' : l.sit === 1 ? (l.dd ? 'Falta Grafos' : 'Falta Desafio Digital') : 'Não fez nenhum'; }
+
+async function carrega() {
+  msg('Carregando os resultados…');
+  const [tent, ros] = await Promise.all([
+    sb.from('quiz_attempts').select('student_name, class_name, percentage, answers, created_at').in('class_name', TURMAS.map(t => t[0])).order('created_at', { ascending: true }).limit(5000),
+    sb.from('turmas_alunos').select('turma, alunos').in('turma', TURMAS.map(t => t[0]))
+  ]);
+  if (tent.error) return msg('Não foi possível ler os resultados (' + esc(tent.error.message) + '). Entre de novo no painel com o seu login de professor.<br><br><a href="/">Abrir o painel</a>');
+  const mapa = new Map();
+  const pega = (turma, nome) => {
+    const k = turma + '|' + norm(nome);
+    if (!mapa.has(k)) mapa.set(k, { turma, nome: String(nome).trim(), dd: null, gf: null });
+    return mapa.get(k);
+  };
+  if (!ros.error) (ros.data || []).forEach(r => (Array.isArray(r.alunos) ? r.alunos : []).forEach(a => {
+    const n = typeof a === 'string' ? a : a && a.nome; if (n && String(n).trim()) pega(r.turma, n);
+  }));
+  (tent.data || []).forEach(a => {
+    if (!a.student_name) return;
+    const l = pega(a.class_name, a.student_name), n = nota(a.percentage);
+    if (ehGrafos(a)) l.gf = { nota: n, quando: a.created_at };   // vale o envio mais recente (lista em ordem de data)
+    else {
+      const d = l.dd || (l.dd = { n: 0, melhor: null, ultima: null, quando: null });
+      d.n++; d.ultima = n; d.quando = a.created_at; if (d.melhor == null || n > d.melhor) d.melhor = n;
+    }
+  });
+  LINHAS = [...mapa.values()].map(l => Object.assign(l, { sit: (l.dd ? 1 : 0) + (l.gf ? 1 : 0) }))
+    .sort((a, b) => a.turma.localeCompare(b.turma) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  desenha(ros.error ? 'Lista de alunos indisponível: a tabela mostra só quem já fez algum quiz.' : '');
+}
+
+function filtradas() {
+  const b = norm(S.busca);
+  return LINHAS.filter(l => (!S.turma || l.turma === S.turma) && (S.sit === '' || String(l.sit) === S.sit) && (!b || norm(l.nome).includes(b)));
+}
+function media(v) { v = v.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+
+function desenha(aviso) {
+  const base = LINHAS.filter(l => !S.turma || l.turma === S.turma), L = filtradas();
+  const kp = (t, v, s) => '<div class="kpi"><span class="muted sm">' + t + '</span><b>' + v + '</b>' + (s ? '<span class="muted sm">' + s + '</span>' : '') + '</div>';
+  const mDD = media(base.map(l => l.dd && l.dd.melhor)), mGF = media(base.map(l => l.gf && l.gf.nota));
+  let h = (aviso ? '<div class="card msg">' + esc(aviso) + '</div>' : '') +
+    '<div class="kpis">' +
+    kp('Alunos', base.length) +
+    kp('Fizeram o Desafio Digital', base.filter(l => l.dd).length, mDD == null ? '' : 'média (melhor nota) ' + fmt(mDD)) +
+    kp('Fizeram o Grafos', base.filter(l => l.gf).length, mGF == null ? '' : 'média ' + fmt(mGF)) +
+    kp('Fizeram os dois', base.filter(l => l.sit === 2).length) +
+    kp('Não fizeram nenhum', base.filter(l => l.sit === 0).length) +
+    '</div>';
+  h += '<div class="card"><div class="wrapt"><table class="tq"><thead>' +
+    '<tr><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="3" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2" class="c">Média dos dois</th><th rowspan="2">Situação</th></tr>' +
+    '<tr><th class="c">Tentativas</th><th class="c">Melhor nota</th><th class="c">Última nota</th><th class="c">Nota</th></tr></thead><tbody>';
+  if (!L.length) h += '<tr><td colspan="9" class="muted">Nenhum aluno com esses filtros.</td></tr>';
+  L.forEach((l, i) => {
+    const md = l.dd && l.gf ? (l.dd.melhor + l.gf.nota) / 2 : null;
+    h += '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(l.nome) + '</td><td>' + esc(nomeTurma(l.turma)) + '</td>' +
+      '<td class="c">' + (l.dd ? l.dd.n : '0') + '</td>' +
+      '<td class="c">' + chip(l.dd && l.dd.melhor) + '</td>' +
+      '<td class="c">' + chip(l.dd && l.dd.ultima) + (l.dd ? '<span class="dt">' + data(l.dd.quando) + '</span>' : '') + '</td>' +
+      '<td class="c">' + chip(l.gf && l.gf.nota) + (l.gf ? '<span class="dt">' + data(l.gf.quando) + '</span>' : '') + '</td>' +
+      '<td class="c">' + chip(md) + '</td>' +
+      '<td><span class="sit s' + l.sit + '">' + sitTxt(l) + '</span></td></tr>';
+  });
+  h += '</tbody></table></div><p class="muted sm">Desafio Digital: o aluno pode tentar várias vezes; a média usa a melhor nota. Grafos: um envio por aluno; a nota inclui a discursiva com correção provisória (revise no <a href="../tecnologia-8ano/">relatório detalhado</a>).</p></div>';
+  $('app').innerHTML = h;
+}
+
+function csv() {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const linhas = [['Aluno', 'Turma', 'Desafio Digital - tentativas', 'Desafio Digital - melhor nota', 'Desafio Digital - última nota', 'Desafio Digital - data', 'Grafos - nota', 'Grafos - data', 'Média dos dois', 'Situação']];
+  filtradas().forEach(l => linhas.push([l.nome, nomeTurma(l.turma), l.dd ? l.dd.n : 0, l.dd ? fmt(l.dd.melhor) : '', l.dd ? fmt(l.dd.ultima) : '', l.dd ? data(l.dd.quando) : '',
+    l.gf ? fmt(l.gf.nota) : '', l.gf ? data(l.gf.quando) : '', l.dd && l.gf ? fmt((l.dd.melhor + l.gf.nota) / 2) : '', sitTxt(l)]));
+  const blob = new Blob(['﻿' + linhas.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quizzes-tecnologia-8ano.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+(async function () {
+  $('fTurma').onchange = e => { S.turma = e.target.value; desenha(); };
+  $('fSit').onchange = e => { S.sit = e.target.value; desenha(); };
+  $('fBusca').oninput = e => { S.busca = e.target.value; desenha(); };
+  $('bCsv').onclick = csv;
+  $('bAtual').onclick = () => sb && carrega();
+  if (!window.supabase) return msg('Não foi possível carregar o login. Atualize a página.');
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, detectSessionInUrl: false, flowType: 'implicit' } });
+  const { data: d } = await sb.auth.getSession();
+  if (!d || !d.session) return msg('Para ver os resultados, entre primeiro no painel com o seu login de professor.<br><br><a href="/">Abrir o painel</a>');
+  try { await carrega(); } catch (e) { msg('Erro ao carregar: ' + esc(e.message || e)); }
+})();
+</script>
+<script src="/voltar-painel.js" data-sempre defer></script>
+</body>
+</html>
