@@ -2,6 +2,7 @@
 const CAT = require('./_catalogo-indiv.js');
 const PAINEL = require('./_plano-painel.js');
 const ROSTER = require('./_roster.js');
+ROSTER.completaPainel(PAINEL);   // alunos novos (ex.: 9º Ano A) com o plano típico da turma
 const IMG = require('./_aula30-img.js');
 let RU = require('./_aula30-ru.js');
 let QFOTO = {}; try { QFOTO = require('./_aula30-qfoto.js'); } catch (e) { QFOTO = {}; }

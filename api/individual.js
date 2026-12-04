@@ -251,6 +251,7 @@ const PAINEL = require('./_plano-painel.js');   // plano de cada aluno derivado 
   const f = {}; Object.keys(T).forEach(a => T[a].forEach(([k]) => { f[k] = (f[k] || 0) + 1; }));
   T[n] = Object.keys(f).sort((x, y) => f[y] - f[x]).slice(0, 6).map(k => [k, 1]);
 });
+ROSTER.completaPainel(PAINEL);   // alunos novos (ex.: 9º Ano A) com o plano típico da turma
 const tk = t => { const s = norm(t), m = /(\d)\S*\s*ANO\s*([A-Z])\b/.exec(s); if (!m) return ''; return m[1] + m[2] + (/MANHA|LYDIA/.test(s) ? 'M' : /TARDE/.test(s) ? 'T' : /NOITE/.test(s) ? 'N' : ''); };   // Lydia = manhã; sem indicação (Wanda) = tarde
 const painelTurma = turma => { const k = tk(turma), ks = Object.keys(PAINEL); const r = ks.find(x => tk(x) === k); if (r) return r; const c = ks.filter(x => tk(x).slice(0, 2) === k.slice(0, 2)); if (k && !/[MTN]$/.test(k)) { if (c.length === 1) return c[0]; const t = c.find(x => /TARDE/.test(norm(x))); if (t) return t; } return null; };   // 6º A/C: "6º Ano C" (Wanda) = TARDE
 const painelAluno = (turma, nome) => { const pk = painelTurma(turma); if (!pk) return null; const T = PAINEL[pk], ns = Object.keys(T); const n = ns.find(x => norm(x) === norm(nome)) || ns.find(x => PEI.chaveNome(x) === PEI.chaveNome(nome)); return n ? { nome: n, itens: T[n].map(([k, niv]) => ({ k, niv, t: 'gap' })) } : null; };
