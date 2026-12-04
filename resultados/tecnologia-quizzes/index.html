@@ -121,21 +121,19 @@ function desenha(aviso) {
     kp('Não fizeram nenhum', base.filter(l => l.sit === 0).length) +
     '</div>';
   h += '<div class="card"><div class="wrapt tqw"><table class="tq"><thead>' +
-    '<tr class="h1"><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="4" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2" class="c">Média dos dois</th><th rowspan="2">Situação</th></tr>' +
+    '<tr class="h1"><th rowspan="2">#</th><th rowspan="2">Aluno</th><th rowspan="2">Turma</th><th colspan="4" class="gp dd">🎮 Desafio Digital (35 questões)</th><th class="gp gf">🧩 Grafos (14)</th><th rowspan="2">Situação</th></tr>' +
     '<tr class="h2"><th class="c">Data de realização</th><th class="c">Tentativas</th><th class="c">Melhor nota</th><th class="c">Última nota</th><th class="c">Nota</th></tr></thead><tbody>';
-  if (!L.length) h += '<tr><td colspan="10" class="muted">Nenhum aluno com esses filtros.</td></tr>';
+  if (!L.length) h += '<tr><td colspan="9" class="muted">Nenhum aluno com esses filtros.</td></tr>';
   L.forEach((l, i) => {
-    const md = l.dd && l.gf ? (l.dd.melhor + l.gf.nota) / 2 : null;
     h += '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(l.nome) + '</td><td>' + esc(nomeTurma(l.turma)) + '</td>' +
       '<td class="c">' + dataDD(l.dd) + '</td>' +
       '<td class="c">' + (l.dd ? l.dd.n : '0') + '</td>' +
       '<td class="c">' + chip(l.dd && l.dd.melhor) + '</td>' +
       '<td class="c">' + chip(l.dd && l.dd.ultima) + '</td>' +
       '<td class="c">' + chip(l.gf && l.gf.nota) + (l.gf ? '<span class="dt">' + data(l.gf.quando) + '</span>' : '') + '</td>' +
-      '<td class="c">' + chip(md) + '</td>' +
       '<td><span class="sit s' + l.sit + '">' + sitTxt(l) + '</span></td></tr>';
   });
-  h += '</tbody></table></div><p class="muted sm">Desafio Digital: o aluno pode tentar várias vezes; a média usa a melhor nota. Grafos: um envio por aluno; a nota inclui a discursiva com correção provisória (revise no <a href="../tecnologia-8ano/">relatório detalhado</a>).</p></div>';
+  h += '</tbody></table></div><p class="muted sm">Desafio Digital: o aluno pode tentar várias vezes; a tabela mostra a melhor e a última nota. Grafos: um envio por aluno; a nota inclui a discursiva com correção provisória (revise no <a href="../tecnologia-8ano/">relatório detalhado</a>).</p></div>';
   $('app').innerHTML = h;
   const r1 = document.querySelector('.tq tr.h1'); if (r1) document.querySelector('.tq').style.setProperty('--h1', r1.getBoundingClientRect().height + 'px');
 }
@@ -150,9 +148,9 @@ function dataDDtxt(d) { return !d ? '' : d.dias.size <= 1 ? data(d.quando) : dat
 
 function csv() {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const linhas = [['Aluno', 'Turma', 'Desafio Digital - data de realização', 'Desafio Digital - tentativas', 'Desafio Digital - melhor nota', 'Desafio Digital - última nota', 'Grafos - nota', 'Grafos - data', 'Média dos dois', 'Situação']];
+  const linhas = [['Aluno', 'Turma', 'Desafio Digital - data de realização', 'Desafio Digital - tentativas', 'Desafio Digital - melhor nota', 'Desafio Digital - última nota', 'Grafos - nota', 'Grafos - data', 'Situação']];
   filtradas().forEach(l => linhas.push([l.nome, nomeTurma(l.turma), dataDDtxt(l.dd), l.dd ? l.dd.n : 0, l.dd ? fmt(l.dd.melhor) : '', l.dd ? fmt(l.dd.ultima) : '',
-    l.gf ? fmt(l.gf.nota) : '', l.gf ? data(l.gf.quando) : '', l.dd && l.gf ? fmt((l.dd.melhor + l.gf.nota) / 2) : '', sitTxt(l)]));
+    l.gf ? fmt(l.gf.nota) : '', l.gf ? data(l.gf.quando) : '', sitTxt(l)]));
   const blob = new Blob(['﻿' + linhas.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'quizzes-tecnologia-8ano.csv'; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
