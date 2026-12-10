@@ -17,6 +17,7 @@ module.exports = async function atividadeQuimica(req, res) {
   const TURMA = TURMAS.includes(pedida) ? pedida : TURMAS[0];
   const BASE = TURMA.replace(/\s*\(Lydia\)\s*$/, ''), FUND = TURMAS_FUND.includes(TURMA) && /^6/.test(TURMA);
   const ESCOLA = FUND ? (/\(Lydia\)/.test(TURMA) ? 'Lydia' : 'Wanda') : '';
+  if (require('./_prazo-fund.js').bloqueada(TURMA)) return erro(403, require('./_prazo-fund.js').MENSAGEM);   // 9º Ano A e B encerrados
   if (!SB || !KEY) return erro(503, 'Servidor não configurado (SUPABASE_URL / SUPABASE_SERVICE_KEY).');
 
   try {
