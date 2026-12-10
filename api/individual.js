@@ -4,6 +4,7 @@ const CAT = require('./_catalogo-indiv.js');
 const PEI = require('./_pei.js');   // atividades adaptadas (PEI); só no servidor
 const AUTOIMG = require('./_img-auto.js');   // foto ligada ao enunciado (demais alunos)
 const ROSTER = require('./_roster.js');   // listas oficiais de turma
+const PRAZO_FUND = require('./_prazo-fund.js');   // turmas do Fundamental com acesso encerrado (9º A e B)
 const { alunoDaSessao } = require('./_aluno-sessao.js');   // login do aluno (RA + dígito + senha)
 const M3D = require('./_missao3d.js');   // Missão SARESP 3D: relatório do aluno
 const crypto = require('crypto');
@@ -322,6 +323,8 @@ module.exports = async function individual(req, res) {
       if (!al.length) return erro(401, 'Aluno não encontrado.');
       q.turma = al[0].turma; q.nome = al[0].nome; b.turma = al[0].turma; b.nome = al[0].nome; q.escola = al[0].escola || '';
     }
+    /* 9º Ano A e B: atividades encerradas (api/_prazo-fund.js) */
+    if (['atividade', 'enviar', 'adaptada', 'nomes'].includes(acao) && PRAZO_FUND.bloqueada(acao === 'enviar' ? b.turma : q.turma)) return erro(403, PRAZO_FUND.MENSAGEM);
     if (req.method === 'GET' && acao === 'missao3d') {   // Missão SARESP 3D: relatório do próprio aluno (Simulado SARESP + atividades)
       const turma = M3D.turmaBase(String(q.turma || '')) + (q.escola === 'Lydia' && /^6/.test(String(q.turma || '')) ? ' (Lydia)' : ''), nome = String(q.nome || ''), alvo = M3D.norm(nome);   // 6º ano da Lydia: "6º Ano A (Lydia)"
       let sim = null, erroSim = '';

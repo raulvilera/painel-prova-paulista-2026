@@ -2,6 +2,7 @@
 const CAT = require('./_catalogo-indiv.js');
 const PAINEL = require('./_plano-painel.js');
 const ROSTER = require('./_roster.js');
+const PRAZO_FUND = require('./_prazo-fund.js');   // 9º Ano A e B encerrados
 ROSTER.completaPainel(PAINEL);   // alunos novos (ex.: 9º Ano A) com o plano típico da turma
 const IMG = require('./_aula30-img.js');
 let RU = require('./_aula30-ru.js');
@@ -83,6 +84,7 @@ module.exports = async function aula30(req, res) {
       if (b.acao !== 'enviar') return er(400, 'Ação inválida.');
       if (!SB || !KEY) return er(503, 'Banco não configurado.');
       const t = String(b.turma || ''), al = achaAluno(t, String(b.nome || ''));
+      if (PRAZO_FUND.bloqueada(t)) return er(403, PRAZO_FUND.MENSAGEM);
       const ro = ROSTER.da(t), nome = al ? al.nome : ((ro || []).find(x => norm(x.nome) === norm(b.nome)) || {}).nome || (Object.keys(PAINEL[t] || {}).find(x => norm(x) === norm(b.nome)));
       if (!PAINEL[t] || !nome) return er(400, 'Aluno não encontrado.');
       const bl = (Array.isArray(b.blocos) ? b.blocos : []).slice(0, 8).filter(x => x && CAT[x.k]).map(x => ({
@@ -101,6 +103,7 @@ module.exports = async function aula30(req, res) {
       const roster = {}; Object.keys(PAINEL).forEach(t => { roster[t] = Object.keys(PAINEL[t]); });
       return ok({ rows, roster });
     }
+    if (['verificar', 'nomes', 'aula'].includes(acao) && PRAZO_FUND.bloqueada(q.turma)) return er(403, PRAZO_FUND.MENSAGEM);   // 9º Ano A e B encerrados
     if (acao === 'verificar') {   // aviso (não bloqueia): o aluno já concluiu esta aula antes?
       if (!SB || !KEY) return er(503, 'Banco não configurado.');
       const t = String(q.turma || ''), n = String(q.nome || ''); if (!PAINEL[t] || !n) return er(400, 'Informe turma e nome.');
@@ -110,7 +113,7 @@ module.exports = async function aula30(req, res) {
       return ok({ ja: l.length > 0, quando: l.length ? l[0].criado : null });
     }
     if (acao === 'turmas') {
-      const a = String(q.ano || ''); const t = Object.keys(PAINEL).filter(x => serie(x) === a).sort((x, y) => x.localeCompare(y, 'pt'));
+      const a = String(q.ano || ''); const t = Object.keys(PAINEL).filter(x => serie(x) === a && !PRAZO_FUND.bloqueada(x)).sort((x, y) => x.localeCompare(y, 'pt'));
       return ok({ turmas: t });
     }
     if (acao === 'nomes') {
