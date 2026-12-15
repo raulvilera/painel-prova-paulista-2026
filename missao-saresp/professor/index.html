@@ -71,7 +71,7 @@ table{border-collapse:collapse;width:100%}td,th{padding:7px 8px;border:1px solid
   async function copiar(txt, msg) { try { await navigator.clipboard.writeText(txt); avisar(msg || "Copiado!"); } catch (e) { prompt("Copie:", txt); } }
 
   let TOKEN = "", DATA = null, turma = new URLSearchParams(location.search).get("turma") || TURMAS[0], aberto = ""; const ROSTER = {};
-  async function roster(t) { if (ROSTER[t]) return ROSTER[t]; try { const r = await fetch("/api/atividade-quimica?turma=" + encodeURIComponent(t), { cache: "no-store" }); const j = await r.json(); ROSTER[t] = j.ok ? j.nomes.map(a => a.nome) : []; } catch (e) { ROSTER[t] = []; } return ROSTER[t]; }
+  async function roster(t) { if (ROSTER[t]) return ROSTER[t]; try { const r = await fetch("/api/atividade-quimica?turma=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + TOKEN }, cache: "no-store" }); const j = await r.json(); ROSTER[t] = j.ok ? j.nomes.map(a => a.nome) : []; } catch (e) { ROSTER[t] = []; } return ROSTER[t]; }
   async function carregar() {
     const r = await fetch("/api/quiz?missao3dplano=1", { headers: { Authorization: "Bearer " + TOKEN }, cache: "no-store" });
     const j = await r.json(); if (!j.ok) throw new Error(j.erro || "erro"); DATA = j; await roster(turma); desenhar();
