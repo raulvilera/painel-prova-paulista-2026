@@ -11,6 +11,11 @@ function lerCorpo(req) {
 }
 
 module.exports = async function handler(req, res) {
+  const PRAZO = require('./_prazo-fund.js');
+  if (PRAZO.bloqueada('8º Ano A')) {   // atividades encerradas para os alunos (api/_prazo-fund.js)
+    res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store');
+    res.statusCode = 403; return res.end(JSON.stringify({ ok: false, erro: PRAZO.MENSAGEM }));
+  }
   if (req.query && req.query.fn === 'saresp2-8') return require('./_saresp2-8.js').handler(req, res, SB, KEY);   // Revisão SARESP 2026 · Ciências 8º ano (2ª revisão)
   if (req.query && req.query.fn === 'quiz-tecnologia') return require('./_quiz-tec8.js').handler(req, res, SB, KEY);   // Quiz de Tecnologia 8º ano (grafos)
   res.setHeader('Content-Type', 'application/json; charset=utf-8');

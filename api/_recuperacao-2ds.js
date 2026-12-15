@@ -132,6 +132,8 @@ async function corrigirDissertativas(textos) {
 module.exports = async function recuperacao2ds(req, res) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const out = (c, v) => res.status(c).json(v), erro = (c, m) => out(c, { ok: false, erro: m });
+  const PRAZO_EM = require('./_prazo-em.js');
+  if (PRAZO_EM.bloqueada('2a-manha')) return erro(403, PRAZO_EM.MENSAGEM);   // atividades encerradas (api/_prazo-em.js)
   try {
     if (!SB || !KEY) return erro(503, 'Servidor não configurado (SUPABASE_URL / SUPABASE_SERVICE_KEY).');
     const q = req.query || {};

@@ -115,6 +115,8 @@ async function chamarScript(metodo, query, corpo) {
 }
 
 module.exports = async function personalizadaEM(req, res) {
+  const PRAZO_EM = require('./_prazo-em.js');
+  if (PRAZO_EM.bloqueada('2a-manha')) return res.status(403).json({ ok: false, erro: PRAZO_EM.MENSAGEM });   // atividades encerradas (api/_prazo-em.js)
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');

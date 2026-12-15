@@ -17,7 +17,18 @@ module.exports = async function atividadeQuimica(req, res) {
   const TURMA = TURMAS.includes(pedida) ? pedida : TURMAS[0];
   const BASE = TURMA.replace(/\s*\(Lydia\)\s*$/, ''), FUND = TURMAS_FUND.includes(TURMA) && /^6/.test(TURMA);
   const ESCOLA = FUND ? (/\(Lydia\)/.test(TURMA) ? 'Lydia' : 'Wanda') : '';
-  if (require('./_prazo-fund.js').bloqueada(TURMA)) return erro(403, require('./_prazo-fund.js').MENSAGEM);   // 9º Ano A e B encerrados
+  const encerrada = require('./_prazo-fund.js').bloqueada(TURMA) || (TURMA === '2ª Série C' && require('./_prazo-em.js').bloqueada('2c-noite'));
+  if (encerrada) {   // atividades encerradas para os alunos; o professor logado continua vendo as listas nos relatórios
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization || '');
+    let prof = false;
+    if (m) {
+      try {
+        const ru = await fetch('https://ykrjfjepnqeoqlgupsbe.supabase.co/auth/v1/user', { headers: { apikey: 'sb_publishable_FbMU5x7WBpxzHmmVzOfh2g_0M1xxAh5', Authorization: 'Bearer ' + m[1] } });
+        prof = ru.ok;
+      } catch (e) { prof = false; }
+    }
+    if (!prof) return erro(403, require('./_prazo-fund.js').MENSAGEM);
+  }
   if (!SB || !KEY) return erro(503, 'Servidor não configurado (SUPABASE_URL / SUPABASE_SERVICE_KEY).');
 
   try {

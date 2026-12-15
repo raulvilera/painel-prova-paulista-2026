@@ -68,6 +68,10 @@
     {
       "source": "/voltar-painel.js",
       "destination": "https://painel-prova-paulista-2026.vercel.app/voltar-painel.js"
+    },
+    {
+      "source": "/encerradas.js",
+      "destination": "https://painel-prova-paulista-2026.vercel.app/encerradas.js"
     }
   ]
 }
